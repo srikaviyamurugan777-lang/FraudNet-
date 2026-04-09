@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudNet AI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg: #0a0d14;
+    --bg2: #0f1320;
+    --bg3: #141824;
+    --bg4: #1c2130;
+    --card: #161b28;
+    --border: rgba(99,130,255,0.15);
+    --border2: rgba(99,130,255,0.25);
+    --accent: #4f7fff;
+    --accent2: #7c5fe6;
+    --accent3: #00d4b8;
+    --danger: #ff4d6d;
+    --warn: #f5a623;
+    --success: #00c896;
+    --text: #e8ecf8;
+    --text2: #8892b0;
+    --text3: #4a5568;
+    --glow: rgba(79,127,255,0.12);
+    --glow2: rgba(124,95,230,0.08);
+  }
+  .light {
+    --bg: #f0f2f8;
+    --bg2: #e8ebf5;
+    --bg3: #f5f7fc;
+    --bg4: #ffffff;
+    --card: #ffffff;
+    --border: rgba(79,127,255,0.15);
+    --border2: rgba(79,127,255,0.3);
+    --text: #1a1f35;
+    --text2: #4a5568;
+    --text3: #8892b0;
+    --glow: rgba(79,127,255,0.06);
+    --glow2: rgba(124,95,230,0.04);
+  }
+  * { margin:0;padding:0;box-sizing:border-box;font-family:'Syne',sans-serif; }
+  body { background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+  
+  /* Layout */
+  .app { display:flex; min-height:100vh; }
+  .sidebar {
+    width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:100;
+    transition:all 0.3s;
+  }
+  .main { flex:1;overflow-y:auto; }
+  
+  /* Logo */
+  .logo-area {
+    padding:20px 16px 12px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:10px;
+  }
+  .logo-svg { width:36px;height:36px;flex-shrink:0; }
+  .logo-text { font-size:15px;font-weight:700;letter-spacing:-0.3px;line-height:1.2; }
+  .logo-sub { font-size:9px;font-weight:500;color:var(--accent);letter-spacing:2px;text-transform:uppercase;font-family:'JetBrains Mono',monospace; }
+  
+  /* Nav */
+  .nav { flex:1;padding:12px 8px;overflow-y:auto; }
+  .nav-section { font-size:9px;font-weight:600;color:var(--text3);letter-spacing:2px;text-transform:uppercase;padding:8px 8px 4px;font-family:'JetBrains Mono',monospace; }
+  .nav-item {
+    display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+    cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);
+    transition:all 0.2s;margin-bottom:2px;position:relative;
+  }
+  .nav-item:hover { background:var(--glow);color:var(--text); }
+  .nav-item.active { background:var(--glow);color:var(--accent); }
+  .nav-item.active::before {
+    content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+    width:3px;height:60%;background:var(--accent);border-radius:0 2px 2px 0;
+  }
+  .nav-icon { width:16px;height:16px;flex-shrink:0; }
+  .nav-badge {
+    margin-left:auto;background:var(--danger);color:#fff;font-size:9px;
+    font-weight:700;padding:2px 6px;border-radius:10px;font-family:'JetBrains Mono',monospace;
+  }
+  
+  /* Sidebar footer */
+  .sidebar-footer {
+    padding:12px;border-top:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .user-info { display:flex;align-items:center;gap:8px; }
+  .avatar {
+    width:30px;height:30px;border-radius:8px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  }
+  .user-name { font-size:12px;font-weight:600; }
+  .user-role { font-size:9px;color:var(--accent);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px; }
+  
+  /* Top bar */
+  .topbar {
+    background:var(--bg2);border-bottom:1px solid var(--border);
+    padding:0 24px;height:56px;display:flex;align-items:center;
+    justify-content:space-between;position:sticky;top:0;z-index:50;
+  }
+  .page-title { font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px; }
+  .topbar-actions { display:flex;align-items:center;gap:10px; }
+  .btn {
+    padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;
+    cursor:pointer;border:none;transition:all 0.2s;font-family:'Syne',sans-serif;
+    display:flex;align-items:center;gap:6px;
+  }
+  .btn-primary { background:var(--accent);color:#fff; }
+  .btn-primary:hover { opacity:0.85;transform:translateY(-1px); }
+  .btn-ghost { background:transparent;border:1px solid var(--border2);color:var(--text2); }
+  .btn-ghost:hover { background:var(--glow);color:var(--text);border-color:var(--accent); }
+  .btn-danger { background:var(--danger);color:#fff; }
+  .btn-success { background:var(--success);color:#fff; }
+  .theme-toggle {
+    width:34px;height:34px;border-radius:8px;border:1px solid var(--border2);
+    background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    color:var(--text2);transition:all 0.2s;
+  }
+  .theme-toggle:hover { background:var(--glow);color:var(--text); }
+  
+  /* Pages */
+  .page { display:none;padding:24px; }
+  .page.active { display:block; }
+  
+  /* Landing Page */
+  .landing { padding:0; }
+  .hero {
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;padding:40px 24px;
+    position:relative;overflow:hidden;
+  }
+  .hero-grid {
+    position:absolute;inset:0;opacity:0.04;
+    background-image:linear-gradient(var(--accent) 1px,transparent 1px),linear-gradient(90deg,var(--accent) 1px,transparent 1px);
+    background-size:40px 40px;
+  }
+  .hero-glow {
+    position:absolute;top:20%;left:50%;transform:translateX(-50%);
+    width:600px;height:300px;
+    background:radial-gradient(ellipse,rgba(79,127,255,0.15) 0%,transparent 70%);
+    pointer-events:none;
+  }
+  .hero-badge {
+    display:inline-flex;align-items:center;gap:8px;padding:6px 14px;
+    border:1px solid var(--border2);border-radius:20px;font-size:11px;
+    font-weight:600;color:var(--accent);letter-spacing:1px;text-transform:uppercase;
+    font-family:'JetBrains Mono',monospace;margin-bottom:24px;
+    background:rgba(79,127,255,0.06);animation:fadeUp 0.6s ease forwards;
+  }
+  .hero-title {
+    font-size:clamp(36px,6vw,72px);font-weight:800;line-height:1.05;
+    margin-bottom:20px;letter-spacing:-2px;animation:fadeUp 0.7s 0.1s ease forwards;opacity:0;
+  }
+  .hero-title span { 
+    background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .hero-sub {
+    font-size:16px;color:var(--text2);max-width:540px;line-height:1.7;
+    margin-bottom:36px;animation:fadeUp 0.7s 0.2s ease forwards;opacity:0;
+  }
+  .hero-actions { display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:fadeUp 0.7s 0.3s ease forwards;opacity:0; }
+  .btn-hero {
+    padding:12px 28px;border-radius:10px;font-size:14px;font-weight:700;
+    cursor:pointer;border:none;transition:all 0.2s;font-family:'Syne',sans-serif;
+  }
+  .btn-hero-primary {
+    background:var(--accent);color:#fff;
+    box-shadow:0 0 30px rgba(79,127,255,0.3);
+  }
+  .btn-hero-primary:hover { transform:translateY(-2px);box-shadow:0 0 40px rgba(79,127,255,0.5); }
+  .btn-hero-outline { background:transparent;border:1px solid var(--border2);color:var(--text); }
+  .btn-hero-outline:hover { background:var(--glow);border-color:var(--accent); }
+  
+  .features-section { padding:60px 24px;max-width:1100px;margin:0 auto; }
+  .section-label { font-size:10px;font-weight:600;color:var(--accent);letter-spacing:3px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:12px; }
+  .section-title { font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:40px; }
+  .features-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px; }
+  .feature-card {
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:24px;transition:all 0.3s;position:relative;overflow:hidden;
+  }
+  .feature-card:hover { border-color:var(--border2);transform:translateY(-3px); }
+  .feature-card::before {
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:0;
+    transition:opacity 0.3s;
+  }
+  .feature-card:hover::before { opacity:1; }
+  .feature-icon {
+    width:40px;height:40px;border-radius:10px;margin-bottom:14px;
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+  }
+  .feature-icon.blue { background:rgba(79,127,255,0.12);color:var(--accent); }
+  .feature-icon.purple { background:rgba(124,95,230,0.12);color:var(--accent2); }
+  .feature-icon.teal { background:rgba(0,212,184,0.12);color:var(--accent3); }
+  .feature-icon.red { background:rgba(255,77,109,0.12);color:var(--danger); }
+  .feature-title { font-size:15px;font-weight:700;margin-bottom:8px; }
+  .feature-desc { font-size:13px;color:var(--text2);line-height:1.6; }
+  
+  /* Stats strip */
+  .stats-strip {
+    background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+    padding:32px 24px;
+  }
+  .stats-inner { max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px; }
+  .stat-item { text-align:center; }
+  .stat-num { font-size:36px;font-weight:800;letter-spacing:-2px; }
+  .stat-num.blue { color:var(--accent); }
+  .stat-num.purple { color:var(--accent2); }
+  .stat-num.teal { color:var(--accent3); }
+  .stat-label { font-size:12px;color:var(--text2);margin-top:4px; }
+  
+  /* Cards */
+  .card {
+    background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;
+  }
+  .card-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:16px; }
+  .card-title { font-size:13px;font-weight:600;color:var(--text2);display:flex;align-items:center;gap:8px; }
+  .card-value { font-size:28px;font-weight:800;letter-spacing:-1px; }
+  .card-change { font-size:11px;margin-top:4px;font-family:'JetBrains Mono',monospace; }
+  .card-change.up { color:var(--success); }
+  .card-change.down { color:var(--danger); }
+  
+  /* Grids */
+  .metrics-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px; }
+  .grid-2 { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
+  .grid-3 { display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px; }
+  
+  /* Table */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%;border-collapse:collapse; }
+  th {
+    font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1.5px;
+    text-transform:uppercase;padding:10px 12px;border-bottom:1px solid var(--border);
+    text-align:left;font-family:'JetBrains Mono',monospace;
+  }
+  td { padding:10px 12px;font-size:12px;border-bottom:1px solid rgba(99,130,255,0.06); }
+  tr:hover td { background:var(--glow); }
+  .badge {
+    display:inline-flex;align-items:center;gap:4px;padding:3px 8px;
+    border-radius:6px;font-size:10px;font-weight:700;font-family:'JetBrains Mono',monospace;
+  }
+  .badge-red { background:rgba(255,77,109,0.12);color:var(--danger); }
+  .badge-orange { background:rgba(245,166,35,0.12);color:var(--warn); }
+  .badge-green { background:rgba(0,200,150,0.12);color:var(--success); }
+  .badge-blue { background:rgba(79,127,255,0.12);color:var(--accent); }
+  .badge-purple { background:rgba(124,95,230,0.12);color:var(--accent2); }
+  
+  /* Risk score */
+  .risk-bar { height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:6px; }
+  .risk-fill { height:100%;border-radius:2px;transition:width 0.5s; }
+  
+  /* Graph page */
+  #graph-svg { width:100%;height:500px;background:var(--bg3);border-radius:12px;border:1px solid var(--border); }
+  .graph-controls { display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center; }
+  .graph-legend { display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px; }
+  .legend-item { display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace; }
+  .legend-dot { width:10px;height:10px;border-radius:50%; }
+  
+  /* Upload */
+  .dropzone {
+    border:2px dashed var(--border2);border-radius:12px;padding:48px 24px;
+    text-align:center;cursor:pointer;transition:all 0.3s;
+  }
+  .dropzone:hover,.dropzone.drag { border-color:var(--accent);background:var(--glow); }
+  .drop-icon { font-size:36px;margin-bottom:16px; }
+  .drop-title { font-size:18px;font-weight:700;margin-bottom:8px; }
+  .drop-sub { font-size:13px;color:var(--text2); }
+  .file-preview { margin-top:16px; }
+  .progress-bar { height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin:8px 0; }
+  .progress-fill { height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px;transition:width 0.3s; }
+  
+  /* Alert */
+  .alert {
+    padding:12px 16px;border-radius:8px;font-size:12px;display:flex;
+    align-items:flex-start;gap:10px;margin-bottom:10px;border:1px solid;
+  }
+  .alert-red { background:rgba(255,77,109,0.08);border-color:rgba(255,77,109,0.25);color:var(--danger); }
+  .alert-orange { background:rgba(245,166,35,0.08);border-color:rgba(245,166,35,0.25);color:var(--warn); }
+  .alert-blue { background:rgba(79,127,255,0.08);border-color:rgba(79,127,255,0.25);color:var(--accent); }
+  
+  /* Login page */
+  .auth-wrap {
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;position:relative;overflow:hidden;
+  }
+  .auth-bg-glow {
+    position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);
+    width:500px;height:400px;
+    background:radial-gradient(ellipse,rgba(79,127,255,0.1) 0%,transparent 70%);
+    pointer-events:none;
+  }
+  .auth-card {
+    background:var(--card);border:1px solid var(--border2);border-radius:16px;
+    padding:36px;width:100%;max-width:420px;position:relative;
+  }
+  .auth-logo { text-align:center;margin-bottom:28px; }
+  .auth-title { font-size:22px;font-weight:800;margin-bottom:4px;letter-spacing:-0.5px; }
+  .auth-sub { font-size:13px;color:var(--text2); }
+  .form-group { margin-bottom:16px; }
+  label { font-size:11px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;letter-spacing:0.5px;text-transform:uppercase;font-family:'JetBrains Mono',monospace; }
+  input[type=text],input[type=email],input[type=password] {
+    width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);
+    border-radius:8px;color:var(--text);font-size:13px;font-family:'Syne',sans-serif;
+    transition:border-color 0.2s;outline:none;
+  }
+  input:focus { border-color:var(--accent); }
+  .role-toggle { display:flex;gap:8px;margin-bottom:20px; }
+  .role-btn {
+    flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);
+    background:transparent;color:var(--text2);font-size:12px;font-weight:600;
+    cursor:pointer;transition:all 0.2s;font-family:'Syne',sans-serif;
+  }
+  .role-btn.active { background:var(--accent);border-color:var(--accent);color:#fff; }
+  
+  /* Tabs */
+  .tabs { display:flex;gap:4px;background:var(--bg3);padding:4px;border-radius:10px;margin-bottom:20px; }
+  .tab {
+    flex:1;padding:8px 12px;border-radius:7px;border:none;background:transparent;
+    color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;
+    font-family:'Syne',sans-serif;text-align:center;
+  }
+  .tab.active { background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+  
+  /* Node tooltip */
+  .tooltip {
+    position:absolute;background:var(--bg2);border:1px solid var(--border2);
+    border-radius:8px;padding:10px 14px;font-size:11px;pointer-events:none;
+    z-index:1000;min-width:160px;display:none;font-family:'JetBrains Mono',monospace;
+  }
+  .tooltip-title { font-size:13px;font-weight:700;margin-bottom:4px;font-family:'Syne',sans-serif; }
+  
+  /* Fraud clusters */
+  .cluster-card {
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:20px;margin-bottom:16px;position:relative;overflow:hidden;
+  }
+  .cluster-card.high::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--danger); }
+  .cluster-card.medium::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--warn); }
+  .cluster-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px; }
+  .cluster-title { font-size:14px;font-weight:700; }
+  .cluster-meta { font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace; }
+  
+  /* Report */
+  .report-item {
+    display:flex;align-items:center;gap:14px;padding:14px;
+    background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;
+  }
+  .report-icon { width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0; }
+  .report-title { font-size:13px;font-weight:700;margin-bottom:2px; }
+  .report-meta { font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace; }
+  .report-actions { margin-left:auto;display:flex;gap:6px; }
+  
+  /* Animations */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)} }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.5} }
+  .pulse { animation:pulse 2s ease infinite; }
+  @keyframes spin { from{transform:rotate(0deg)}to{transform:rotate(360deg)} }
+  
+  /* Mini chart container */
+  .mini-chart { height:60px;margin-top:12px; }
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:4px;height:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border2);border-radius:4px; }
+  
+  /* Notification dot */
+  .notif-dot {
+    width:8px;height:8px;border-radius:50%;background:var(--danger);
+    position:absolute;top:6px;right:6px;
+  }
+  .relative { position:relative; }
+  
+  /* Responsive */
+  @media(max-width:768px) {
+    .sidebar { width:56px;min-width:56px; }
+    .logo-text,.logo-sub,.nav-section,.user-info .user-name,.user-info .user-role,.nav-item span { display:none; }
+    .nav-item { justify-content:center;padding:10px; }
+    .grid-2,.grid-3 { grid-template-columns:1fr; }
+    .page { padding:12px; }
+  }
+  
+  /* Data anonymization pills */
+  .anon-text {
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+    background:rgba(124,95,230,0.12);color:var(--accent2);
+    padding:1px 6px;border-radius:4px;
+  }
+  
+  input[type=file] { display:none; }
+  
+  .separator { height:1px;background:var(--border);margin:20px 0; }
+  
+  .status-dot { width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px; }
+  .status-dot.active { background:var(--success);box-shadow:0 0 6px var(--success); }
+  .status-dot.warn { background:var(--warn); }
+  .status-dot.danger { background:var(--danger); }
+  
+  .topbar-title-sm { font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-left:8px; }
+  
+  canvas { max-width:100%; }
+</style>
+</head>
+<body>
+
+<div id="tooltip" class="tooltip">
+  <div class="tooltip-title" id="tt-name"></div>
+  <div id="tt-body"></div>
+</div>
+
+<!-- Auth Page -->
+<div id="auth-page" style="display:block">
+  <div class="auth-wrap">
+    <div class="auth-bg-glow"></div>
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="12" fill="url(#logo-grad)"/>
+          <defs><linearGradient id="logo-grad" x1="0" y1="0" x2="48" y2="48">
+            <stop stop-color="#1a2d6b"/><stop offset="1" stop-color="#3b1f8a"/>
+          </linearGradient></defs>
+          <circle cx="24" cy="24" r="10" fill="none" stroke="#4f7fff" stroke-width="1.5"/>
+          <circle cx="24" cy="24" r="3.5" fill="#4f7fff"/>
+          <circle cx="10" cy="20" r="2.5" fill="#7c5fe6"/>
+          <circle cx="38" cy="20" r="2.5" fill="#7c5fe6"/>
+          <circle cx="15" cy="36" r="2.5" fill="#7c5fe6"/>
+          <circle cx="33" cy="36" r="2.5" fill="#7c5fe6"/>
+          <line x1="10" y1="20" x2="14.5" y2="22.5" stroke="#4f7fff" stroke-width="1"/>
+          <line x1="38" y1="20" x2="33.5" y2="22.5" stroke="#4f7fff" stroke-width="1"/>
+          <line x1="15" y1="36" x2="18" y2="32" stroke="#4f7fff" stroke-width="1"/>
+          <line x1="33" y1="36" x2="30" y2="32" stroke="#4f7fff" stroke-width="1"/>
+          <path d="M24 15V10M24 38V34" stroke="#00d4b8" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M17 12l1.5 2.5M29.5 33l1.5 2.5" stroke="#00d4b8" stroke-width="1" stroke-linecap="round"/>
+          <!-- Shield -->
+          <path d="M24 10L30 13V19C30 23 27 26 24 27C21 26 18 23 18 19V13L24 10Z" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" opacity="0.6"/>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-bottom:24px">
+        <div class="auth-title">FraudNet AI</div>
+        <div class="auth-sub">Secure Government Intelligence Platform</div>
+      </div>
+      <div class="role-toggle">
+        <button class="role-btn active" onclick="setRole(this,'Admin')">Admin</button>
+        <button class="role-btn" onclick="setRole(this,'Analyst')">Analyst</button>
+      </div>
+      <div id="login-form">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" placeholder="admin@fraudnet.gov" value="admin@fraudnet.gov"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" placeholder="••••••••" value="••••••••"/>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;text-transform:none;letter-spacing:0">
+            <input type="checkbox" checked/> <span style="font-size:12px;color:var(--text2)">Remember device</span>
+          </label>
+          <span style="font-size:12px;color:var(--accent);cursor:pointer">Forgot password?</span>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px" onclick="loginAndEnter()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Secure Login
+        </button>
+        <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text2)">
+          New analyst? <span style="color:var(--accent);cursor:pointer" onclick="showSignup()">Request access →</span>
+        </div>
+      </div>
+      <div id="signup-form" style="display:none">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" placeholder="Agent Full Name"/>
+        </div>
+        <div class="form-group">
+          <label>Agency Email</label>
+          <input type="email" placeholder="agent@agency.gov"/>
+        </div>
+        <div class="form-group">
+          <label>Department Code</label>
+          <input type="text" placeholder="e.g. TAX-INV-07"/>
+        </div>
+        <div class="form-group">
+          <label>Access Level</label>
+          <input type="password" placeholder="Supervisor authorization code"/>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px">
+          Submit Access Request
+        </button>
+        <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--text2)">
+          Already have access? <span style="color:var(--accent);cursor:pointer" onclick="showLogin()">Login →</span>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <div style="font-size:10px;color:var(--text3);letter-spacing:1px;font-family:'JetBrains Mono',monospace">
+          256-BIT ENCRYPTED · JWT SECURED · GDPR COMPLIANT
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="main-app" style="display:none">
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo-area">
+      <svg class="logo-svg" viewBox="0 0 48 48" fill="none">
+        <rect width="48" height="48" rx="10" fill="url(#lg2)"/>
+        <defs><linearGradient id="lg2" x1="0" y1="0" x2="48" y2="48">
+          <stop stop-color="#1a2d6b"/><stop offset="1" stop-color="#3b1f8a"/>
+        </linearGradient></defs>
+        <circle cx="24" cy="24" r="9" fill="none" stroke="#4f7fff" stroke-width="1.5"/>
+        <circle cx="24" cy="24" r="3" fill="#4f7fff"/>
+        <circle cx="11" cy="20" r="2" fill="#7c5fe6"/>
+        <circle cx="37" cy="20" r="2" fill="#7c5fe6"/>
+        <circle cx="16" cy="35" r="2" fill="#7c5fe6"/>
+        <circle cx="32" cy="35" r="2" fill="#7c5fe6"/>
+        <line x1="11" y1="20" x2="15.2" y2="22" stroke="#4f7fff" stroke-width="1"/>
+        <line x1="37" y1="20" x2="32.8" y2="22" stroke="#4f7fff" stroke-width="1"/>
+        <line x1="16" y1="35" x2="19" y2="31" stroke="#4f7fff" stroke-width="1"/>
+        <line x1="32" y1="35" x2="29" y2="31" stroke="#4f7fff" stroke-width="1"/>
+        <path d="M24 11L29 13.5V18.5C29 21.5 26.8 24 24 25C21.2 24 19 21.5 19 18.5V13.5L24 11Z" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" opacity="0.8"/>
+      </svg>
+      <div>
+        <div class="logo-text">FraudNet</div>
+        <div class="logo-sub">AI Platform</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="showPage('landing')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </div>
+      <div class="nav-item" onclick="showPage('dashboard')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-section">Analysis</div>
+      <div class="nav-item relative" onclick="showPage('graph')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>Graph Network</span>
+      </div>
+      <div class="nav-item relative" onclick="showPage('fraud')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Fraud Detection</span>
+        <span class="nav-badge">7</span>
+      </div>
+      <div class="nav-section">Data</div>
+      <div class="nav-item" onclick="showPage('upload')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+        <span>Data Upload</span>
+      </div>
+      <div class="nav-item" onclick="showPage('reports')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span>Reports</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="avatar">A</div>
+        <div>
+          <div class="user-name">Admin</div>
+          <div class="user-role">Admin</div>
+        </div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="page-title" id="page-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        Home
+        <span class="topbar-title-sm">/ Landing</span>
+      </div>
+      <div class="topbar-actions">
+        <div style="position:relative">
+          <button class="btn btn-ghost">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+            Alerts
+          </button>
+          <span class="notif-dot"></span>
+        </div>
+        <button class="btn btn-ghost" onclick="logout()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- LANDING PAGE -->
+    <div id="page-landing" class="page active landing">
+      <div class="hero">
+        <div class="hero-grid"></div>
+        <div class="hero-glow"></div>
+        <div class="hero-badge">
+          <span class="status-dot active"></span>
+          System Online · 99.9% Uptime
+        </div>
+        <h1 class="hero-title">
+          Detect Tax Fraud<br>with <span>AI-Powered</span><br>Graph Analytics
+        </h1>
+        <p class="hero-sub">
+          FraudNet AI integrates anonymized data from tax, customs, and business registries to expose complex fraud networks using advanced graph clustering and machine learning.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-hero btn-hero-primary" onclick="showPage('dashboard')">Open Dashboard →</button>
+          <button class="btn-hero btn-hero-outline" onclick="showPage('graph')">View Graph Network</button>
+        </div>
+      </div>
+      
+      <div class="stats-strip">
+        <div class="stats-inner">
+          <div class="stat-item"><div class="stat-num blue">₹2.4B</div><div class="stat-label">Fraud Recovered</div></div>
+          <div class="stat-item"><div class="stat-num purple">14,820</div><div class="stat-label">Entities Monitored</div></div>
+          <div class="stat-item"><div class="stat-num teal">94.7%</div><div class="stat-label">Detection Accuracy</div></div>
+          <div class="stat-item"><div class="stat-num" style="color:var(--warn)">312</div><div class="stat-label">Active Investigations</div></div>
+        </div>
+      </div>
+
+      <div class="features-section">
+        <div class="section-label">Capabilities</div>
+        <div class="section-title">Built for Investigative Intelligence</div>
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon blue">🔗</div>
+            <div class="feature-title">Graph Network Analysis</div>
+            <div class="feature-desc">Visualize complex relationships between companies, directors, and transactions. Detect circular ownership and shell company networks.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon purple">🧠</div>
+            <div class="feature-title">AI Anomaly Detection</div>
+            <div class="feature-desc">Machine learning models trained on historical fraud patterns identify suspicious behaviors and flag high-risk entities automatically.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon teal">🔒</div>
+            <div class="feature-title">Privacy Preserving</div>
+            <div class="feature-desc">All PII is anonymized using k-anonymity and differential privacy before processing. Fully GDPR compliant data pipeline.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon red">⚡</div>
+            <div class="feature-title">Real-time Alerts</div>
+            <div class="feature-desc">Instant notifications when fraud thresholds are breached. Live scoring system with configurable risk parameters per agency.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon blue">📊</div>
+            <div class="feature-title">Multi-Agency Data Fusion</div>
+            <div class="feature-desc">Unified data layer integrating Tax Authority, Customs Department, and Business Registry with intelligent deduplication.</div>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon purple">📑</div>
+            <div class="feature-title">Automated Reports</div>
+            <div class="feature-desc">Generate court-ready investigation reports, executive summaries, and agency dashboards in one click.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD PAGE -->
+    <div id="page-dashboard" class="page">
+      <!-- Alerts -->
+      <div class="alert alert-red" style="margin-bottom:8px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div><strong>CRITICAL:</strong> Circular transaction cluster detected — Entity Group #FN-2847 (7 companies, ₹84Cr). Immediate review required.</div>
+      </div>
+      <div class="alert alert-orange" style="margin-bottom:20px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div><strong>WARNING:</strong> 3 new entities added to watchlist from Customs data sync. Risk score elevated above threshold.</div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-grid">
+        <div class="card">
+          <div class="card-title">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/></svg>
+            Fraud Score
+          </div>
+          <div class="card-value" style="color:var(--danger)">87.4</div>
+          <div class="card-change down">↑ +5.2 from last week</div>
+          <div class="risk-bar"><div class="risk-fill" style="width:87%;background:var(--danger)"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Active Alerts</div>
+          <div class="card-value" style="color:var(--warn)">312</div>
+          <div class="card-change down">↑ +28 this week</div>
+          <div class="risk-bar"><div class="risk-fill" style="width:60%;background:var(--warn)"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Entities Flagged</div>
+          <div class="card-value">1,847</div>
+          <div class="card-change up">↓ -12 resolved</div>
+          <div class="risk-bar"><div class="risk-fill" style="width:45%;background:var(--accent)"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fraud Recovered</div>
+          <div class="card-value" style="color:var(--success)">₹2.4B</div>
+          <div class="card-change up">↑ +₹340Cr this quarter</div>
+          <div class="risk-bar"><div class="risk-fill" style="width:78%;background:var(--success)"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Networks Detected</div>
+          <div class="card-value" style="color:var(--accent2)">94</div>
+          <div class="card-change down">↑ +7 new clusters</div>
+          <div class="risk-bar"><div class="risk-fill" style="width:30%;background:var(--accent2)"></div></div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Fraud Detections Over Time</div>
+            <div class="badge badge-blue">Monthly</div>
+          </div>
+          <canvas id="lineChart" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Fraud Type Breakdown</div>
+            <div class="badge badge-purple">2024</div>
+          </div>
+          <canvas id="doughnutChart" height="200"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div class="card-title">Agency Data Sources</div>
+          <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px">Sync Now</button>
+        </div>
+        <canvas id="barChart" height="120"></canvas>
+      </div>
+
+      <!-- Recent flagged -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent High-Risk Entities</div>
+          <button class="btn btn-ghost" style="font-size:11px;padding:5px 10px" onclick="showPage('fraud')">View All</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Entity</th><th>Type</th><th>Risk Score</th><th>Pattern</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><span class="anon-text">ENT-**28</span> Apex Traders Ltd</td>
+                <td><span class="badge badge-blue">Company</span></td>
+                <td><span style="color:var(--danger);font-weight:700;font-family:'JetBrains Mono',monospace">96.2</span></td>
+                <td>Circular Txn</td>
+                <td><span class="badge badge-red">● Critical</span></td>
+                <td><button class="btn btn-danger" style="font-size:10px;padding:4px 8px">Investigate</button></td>
+              </tr>
+              <tr>
+                <td><span class="anon-text">ENT-**91</span> GoldenStar Exports</td>
+                <td><span class="badge badge-blue">Company</span></td>
+                <td><span style="color:var(--danger);font-weight:700;font-family:'JetBrains Mono',monospace">92.7</span></td>
+                <td>Shell Network</td>
+                <td><span class="badge badge-red">● Critical</span></td>
+                <td><button class="btn btn-danger" style="font-size:10px;padding:4px 8px">Investigate</button></td>
+              </tr>
+              <tr>
+                <td><span class="anon-text">PER-**44</span> Director A. Kumar</td>
+                <td><span class="badge badge-purple">Person</span></td>
+                <td><span style="color:var(--warn);font-weight:700;font-family:'JetBrains Mono',monospace">78.1</span></td>
+                <td>Multi-directorships</td>
+                <td><span class="badge badge-orange">● High</span></td>
+                <td><button class="btn btn-ghost" style="font-size:10px;padding:4px 8px">Review</button></td>
+              </tr>
+              <tr>
+                <td><span class="anon-text">ENT-**63</span> TechPrime Solutions</td>
+                <td><span class="badge badge-blue">Company</span></td>
+                <td><span style="color:var(--warn);font-weight:700;font-family:'JetBrains Mono',monospace">71.4</span></td>
+                <td>GST Mismatch</td>
+                <td><span class="badge badge-orange">● High</span></td>
+                <td><button class="btn btn-ghost" style="font-size:10px;padding:4px 8px">Review</button></td>
+              </tr>
+              <tr>
+                <td><span class="anon-text">ENT-**17</span> Nexus Import Co.</td>
+                <td><span class="badge badge-blue">Company</span></td>
+                <td><span style="color:var(--success);font-weight:700;font-family:'JetBrains Mono',monospace">42.3</span></td>
+                <td>Unusual Timing</td>
+                <td><span class="badge badge-green">● Monitor</span></td>
+                <td><button class="btn btn-ghost" style="font-size:10px;padding:4px 8px">Review</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAPH PAGE -->
+    <div id="page-graph" class="page">
+      <div class="graph-controls">
+        <button class="btn btn-primary" onclick="regenerateGraph()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+          Regenerate
+        </button>
+        <button class="btn btn-ghost" onclick="zoomGraph(1.2)">Zoom In</button>
+        <button class="btn btn-ghost" onclick="zoomGraph(0.8)">Zoom Out</button>
+        <button class="btn btn-ghost" onclick="resetGraph()">Reset View</button>
+        <div style="margin-left:auto;font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace">
+          Nodes: <strong id="nodeCount" style="color:var(--text)">32</strong> · 
+          Edges: <strong id="edgeCount" style="color:var(--text)">58</strong> · 
+          Clusters: <strong id="clusterCount" style="color:var(--danger)">4</strong>
+        </div>
+      </div>
+      <div class="graph-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4f7fff"></div> Company</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7c5fe6"></div> Person / Director</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff4d6d"></div> Flagged / Suspicious</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00c896"></div> Cleared</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div> Under Review</div>
+      </div>
+      <svg id="graph-svg"></svg>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Cluster Analysis</div>
+          <table>
+            <thead><tr><th>Cluster ID</th><th>Nodes</th><th>Risk</th><th>Pattern</th></tr></thead>
+            <tbody>
+              <tr><td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">CLU-001</span></td><td>7</td><td><span style="color:var(--danger);font-weight:700">Critical</span></td><td>Circular</td></tr>
+              <tr><td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">CLU-002</span></td><td>5</td><td><span style="color:var(--danger);font-weight:700">Critical</span></td><td>Shell Chain</td></tr>
+              <tr><td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">CLU-003</span></td><td>4</td><td><span style="color:var(--warn);font-weight:700">High</span></td><td>Multi-dir</td></tr>
+              <tr><td><span style="font-family:'JetBrains Mono',monospace;color:var(--accent)">CLU-004</span></td><td>3</td><td><span style="color:var(--warn);font-weight:700">Medium</span></td><td>Timing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Top Connected Nodes</div>
+          <table>
+            <thead><tr><th>Entity</th><th>Connections</th><th>Centrality</th></tr></thead>
+            <tbody id="top-nodes-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPLOAD PAGE -->
+    <div id="page-upload" class="page">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab(this,'upload-tab')">Upload Dataset</button>
+        <button class="tab" onclick="switchTab(this,'datasets-tab')">My Datasets</button>
+        <button class="tab" onclick="switchTab(this,'schema-tab')">Schema Config</button>
+      </div>
+      <div id="upload-tab">
+        <label for="fileInput">
+          <div class="dropzone" id="dropzone" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+            <div class="drop-icon">📂</div>
+            <div class="drop-title">Drop your dataset here</div>
+            <div class="drop-sub" style="margin-bottom:16px">Supports CSV, JSON, XLSX · Max 500MB</div>
+            <span class="btn btn-ghost">Browse Files</span>
+          </div>
+        </label>
+        <input type="file" id="fileInput" accept=".csv,.json,.xlsx" onchange="handleFileSelect(event)"/>
+        <div id="upload-progress" style="display:none;margin-top:16px">
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div id="upload-filename" style="font-size:13px;font-weight:600"></div>
+              <div id="upload-percent" style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--accent)">0%</div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+            <div id="upload-status" style="font-size:11px;color:var(--text2);margin-top:6px">Uploading...</div>
+          </div>
+        </div>
+        <div id="data-preview" style="display:none;margin-top:16px">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Data Preview (Anonymized)</div>
+              <span class="badge badge-purple">PII Masked</span>
+            </div>
+            <div class="table-wrap">
+              <table id="preview-table"></table>
+            </div>
+          </div>
+          <div class="alert alert-blue" style="margin-top:12px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>PII fields (Name, PAN, Aadhaar) have been automatically anonymized using k-anonymity before display. Original values stored encrypted.</div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn btn-primary" onclick="processDataset()">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+              Process & Build Graph
+            </button>
+            <button class="btn btn-ghost">Configure Anonymization</button>
+          </div>
+        </div>
+      </div>
+      <div id="datasets-tab" style="display:none">
+        <div class="card">
+          <table>
+            <thead><tr><th>Dataset Name</th><th>Source</th><th>Records</th><th>Uploaded</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td>tax_returns_q4_2024.csv</td><td>Tax Authority</td><td>24,831</td><td>2025-01-08</td><td><span class="badge badge-green">Processed</span></td><td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px">View</button></td></tr>
+              <tr><td>customs_exports_2024.json</td><td>Customs Dept.</td><td>8,420</td><td>2025-01-06</td><td><span class="badge badge-green">Processed</span></td><td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px">View</button></td></tr>
+              <tr><td>business_registry_2024.csv</td><td>MCA</td><td>52,100</td><td>2025-01-05</td><td><span class="badge badge-green">Processed</span></td><td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px">View</button></td></tr>
+              <tr><td>gst_transactions_nov.csv</td><td>GSTN</td><td>1,20,450</td><td>2024-12-01</td><td><span class="badge badge-orange">Processing</span></td><td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px">View</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="schema-tab" style="display:none">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px">PII Field Anonymization Rules</div>
+          <table>
+            <thead><tr><th>Field Name</th><th>Data Type</th><th>Anonymization Method</th><th>Enabled</th></tr></thead>
+            <tbody>
+              <tr><td>PAN Number</td><td>Tax ID</td><td>SHA-256 Hash + Prefix Mask</td><td><span class="badge badge-green">✓ ON</span></td></tr>
+              <tr><td>Aadhaar</td><td>Gov ID</td><td>Tokenization</td><td><span class="badge badge-green">✓ ON</span></td></tr>
+              <tr><td>Full Name</td><td>PII</td><td>Pseudonymization (ID Code)</td><td><span class="badge badge-green">✓ ON</span></td></tr>
+              <tr><td>Bank Account</td><td>Financial</td><td>Last-4 Masking</td><td><span class="badge badge-green">✓ ON</span></td></tr>
+              <tr><td>Phone Number</td><td>PII</td><td>Regional Aggregation</td><td><span class="badge badge-green">✓ ON</span></td></tr>
+              <tr><td>Company Name</td><td>Business</td><td>None (used for graph)</td><td><span class="badge badge-purple">Visible</span></td></tr>
+              <tr><td>Transaction Amount</td><td>Financial</td><td>Differential Privacy Noise</td><td><span class="badge badge-orange">Partial</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRAUD DETECTION PAGE -->
+    <div id="page-fraud" class="page">
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Detection Methods Active</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg3);border-radius:8px">
+              <span style="font-size:12px"><span class="status-dot active"></span> Cycle Detection (Johnson's Algorithm)</span>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg3);border-radius:8px">
+              <span style="font-size:12px"><span class="status-dot active"></span> Community Clustering (Louvain)</span>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg3);border-radius:8px">
+              <span style="font-size:12px"><span class="status-dot active"></span> Centrality Analysis (PageRank)</span>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg3);border-radius:8px">
+              <span style="font-size:12px"><span class="status-dot warn"></span> Temporal Pattern Analysis</span>
+              <span class="badge badge-orange">Beta</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Risk Score Distribution</div>
+          <canvas id="riskChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-size:16px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/></svg>
+          Suspicious Clusters
+        </div>
+
+        <div class="cluster-card high">
+          <div class="cluster-header">
+            <div>
+              <div class="cluster-title">Cluster FN-2847: Circular Transaction Ring</div>
+              <div class="cluster-meta">7 entities · ₹84.2Cr total volume · Detected 2025-01-08</div>
+            </div>
+            <span class="badge badge-red">Critical</span>
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:12px">
+            Detected a 7-node circular transaction loop: A→B→C→D→E→F→G→A with round-trip amounts differing by only 2.3%, indicative of circular trading to inflate turnover for GST refund fraud.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="badge badge-blue">Circular Trading</span>
+            <span class="badge badge-purple">GST Refund</span>
+            <span class="badge badge-red">Shell Companies</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-danger" style="font-size:11px">Open Investigation</button>
+            <button class="btn btn-ghost" style="font-size:11px" onclick="showPage('graph')">View in Graph →</button>
+            <button class="btn btn-ghost" style="font-size:11px">Generate Report</button>
+          </div>
+        </div>
+
+        <div class="cluster-card high">
+          <div class="cluster-header">
+            <div>
+              <div class="cluster-title">Cluster FN-1923: Shell Company Network</div>
+              <div class="cluster-meta">5 entities · ₹42.7Cr total volume · Detected 2025-01-07</div>
+            </div>
+            <span class="badge badge-red">Critical</span>
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:12px">
+            Common director <span class="anon-text">PER-**91</span> controls 5 companies simultaneously. All registered within 30-day window at same address. Transaction patterns indicate layering scheme.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="badge badge-orange">Money Laundering</span>
+            <span class="badge badge-purple">Common Director</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-danger" style="font-size:11px">Open Investigation</button>
+            <button class="btn btn-ghost" style="font-size:11px" onclick="showPage('graph')">View in Graph →</button>
+          </div>
+        </div>
+
+        <div class="cluster-card medium">
+          <div class="cluster-header">
+            <div>
+              <div class="cluster-title">Cluster FN-1654: GST Mismatch Pattern</div>
+              <div class="cluster-meta">4 entities · ₹18.9Cr discrepancy · Detected 2025-01-05</div>
+            </div>
+            <span class="badge badge-orange">High</span>
+          </div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:12px">
+            GSTR-1 vs GSTR-3B mismatch across 4 linked entities totaling ₹18.9Cr. Suspicious timing correlation with customs export declarations.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <span class="badge badge-orange">GST Mismatch</span>
+            <span class="badge badge-blue">Customs Fraud</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" style="font-size:11px;border-color:var(--warn);color:var(--warn)">Flag for Review</button>
+            <button class="btn btn-ghost" style="font-size:11px" onclick="showPage('graph')">View in Graph →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS PAGE -->
+    <div id="page-reports" class="page">
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="btn btn-primary">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Generate New Report
+        </button>
+        <button class="btn btn-ghost">Schedule Report</button>
+        <button class="btn btn-ghost">Email Reports</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:16px">Available Reports</div>
+        <div class="report-item">
+          <div class="report-icon" style="background:rgba(255,77,109,0.12)">📋</div>
+          <div>
+            <div class="report-title">Executive Fraud Summary — Q4 2024</div>
+            <div class="report-meta">Generated: 2025-01-08 · 24 pages · PDF</div>
+          </div>
+          <div class="report-actions">
+            <button class="btn btn-primary" style="font-size:11px;padding:6px 12px">Download PDF</button>
+            <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">Preview</button>
+          </div>
+        </div>
+        <div class="report-item">
+          <div class="report-icon" style="background:rgba(79,127,255,0.12)">🔍</div>
+          <div>
+            <div class="report-title">Investigation Report: Cluster FN-2847</div>
+            <div class="report-meta">Generated: 2025-01-08 · 12 pages · PDF</div>
+          </div>
+          <div class="report-actions">
+            <button class="btn btn-primary" style="font-size:11px;padding:6px 12px">Download PDF</button>
+            <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">Preview</button>
+          </div>
+        </div>
+        <div class="report-item">
+          <div class="report-icon" style="background:rgba(0,212,184,0.12)">📊</div>
+          <div>
+            <div class="report-title">Network Graph Analysis — Jan 2025</div>
+            <div class="report-meta">Generated: 2025-01-07 · 18 pages · PDF</div>
+          </div>
+          <div class="report-actions">
+            <button class="btn btn-primary" style="font-size:11px;padding:6px 12px">Download PDF</button>
+            <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">Preview</button>
+          </div>
+        </div>
+        <div class="report-item">
+          <div class="report-icon" style="background:rgba(124,95,230,0.12)">🏛️</div>
+          <div>
+            <div class="report-title">Agency Data Sync Report — Dec 2024</div>
+            <div class="report-meta">Generated: 2025-01-01 · 8 pages · PDF</div>
+          </div>
+          <div class="report-actions">
+            <button class="btn btn-primary" style="font-size:11px;padding:6px 12px">Download PDF</button>
+            <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">Preview</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px">Report Configuration</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Report Type</label>
+            <select style="width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-family:'Syne',sans-serif;outline:none">
+              <option>Executive Summary</option>
+              <option>Investigation Report</option>
+              <option>Network Analysis</option>
+              <option>Risk Assessment</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date Range</label>
+            <select style="width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-family:'Syne',sans-serif;outline:none">
+              <option>Last 30 Days</option>
+              <option>Last Quarter</option>
+              <option>Last Year</option>
+              <option>Custom Range</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary">Generate Report</button>
+      </div>
+    </div>
+  </div><!-- end main -->
+</div><!-- end app -->
+</div><!-- end main-app -->
+
+<script>
+let currentPage = 'landing';
+let darkMode = true;
+let simulation, nodes, links, svg, graphGroup;
+let zoomBehavior;
+
+// Auth
+function setRole(el, role) {
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+function loginAndEnter() {
+  document.getElementById('auth-page').style.display='none';
+  document.getElementById('main-app').style.display='block';
+  setTimeout(()=>{ initCharts(); initGraph(); },100);
+}
+function showSignup() { document.getElementById('login-form').style.display='none'; document.getElementById('signup-form').style.display='block'; }
+function showLogin() { document.getElementById('signup-form').style.display='none'; document.getElementById('login-form').style.display='block'; }
+function logout() { document.getElementById('main-app').style.display='none'; document.getElementById('auth-page').style.display='block'; }
+
+// Navigation
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(ni=>ni.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const pageTitles = {
+    landing:['Home','/ Landing'],dashboard:['Dashboard','/ Overview'],
+    graph:['Graph Network','/ Visualization'],fraud:['Fraud Detection','/ Analysis'],
+    upload:['Data Upload','/ Ingestion'],reports:['Reports','/ Export']
+  };
+  const [t,s]=pageTitles[p]||['—',''];
+  const navIcons = {landing:'path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"',dashboard:'rect x="3" y="3" width="7" height="7"'};
+  document.getElementById('page-title').innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><${navIcons[p]||'circle cx="12" cy="12" r="10"'}/></svg>${t}<span class="topbar-title-sm">${s}</span>`;
+  document.querySelectorAll('.nav-item').forEach(ni=>{
+    if(ni.getAttribute('onclick')&&ni.getAttribute('onclick').includes(`'${p}'`)) ni.classList.add('active');
+  });
+  currentPage=p;
+  if(p==='graph') setTimeout(initGraph,200);
+  if(p==='dashboard') setTimeout(initCharts,200);
+  if(p==='fraud') setTimeout(initRiskChart,200);
+}
+
+// Theme
+function toggleTheme() {
+  darkMode=!darkMode;
+  document.body.classList.toggle('light',!darkMode);
+}
+
+// Tabs
+function switchTab(el,tabId) {
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const parent = el.closest('.page');
+  parent.querySelectorAll('[id$="-tab"]').forEach(t=>t.style.display='none');
+  parent.getElementById ? parent.getElementById(tabId).style.display='block' : document.getElementById(tabId).style.display='block';
+}
+
+// ====== GRAPH ======
+function initGraph() {
+  const container = document.getElementById('graph-svg');
+  if(!container||!window.d3) return;
+  container.innerHTML='';
+  const W=container.clientWidth||700, H=500;
+  
+  const nodeData = [
+    {id:'A1',label:'Apex Traders',type:'company',risk:'critical',cluster:1},
+    {id:'A2',label:'GoldenStar',type:'company',risk:'critical',cluster:1},
+    {id:'A3',label:'BlueSky Imp.',type:'company',risk:'critical',cluster:1},
+    {id:'A4',label:'RoyalTrade',type:'company',risk:'high',cluster:1},
+    {id:'A5',label:'Nexus Export',type:'company',risk:'critical',cluster:1},
+    {id:'A6',label:'PrimeCargo',type:'company',risk:'high',cluster:1},
+    {id:'A7',label:'GlobalFinServ',type:'company',risk:'critical',cluster:1},
+    {id:'B1',label:'Dir. Kumar',type:'person',risk:'high',cluster:2},
+    {id:'B2',label:'TechPrime',type:'company',risk:'high',cluster:2},
+    {id:'B3',label:'SkyHigh Ltd',type:'company',risk:'high',cluster:2},
+    {id:'B4',label:'QuickTrade',type:'company',risk:'medium',cluster:2},
+    {id:'B5',label:'Dir. Mehta',type:'person',risk:'medium',cluster:2},
+    {id:'C1',label:'Sunrise Corp',type:'company',risk:'low',cluster:3},
+    {id:'C2',label:'MGT Holdings',type:'company',risk:'medium',cluster:3},
+    {id:'C3',label:'Dir. Sharma',type:'person',risk:'medium',cluster:3},
+    {id:'C4',label:'Falcon Exp.',type:'company',risk:'low',cluster:3},
+    {id:'D1',label:'NorthStar',type:'company',risk:'low',cluster:4},
+    {id:'D2',label:'EastWind Ltd',type:'company',risk:'low',cluster:4},
+    {id:'D3',label:'Horizon Biz',type:'company',risk:'medium',cluster:4},
+    {id:'E1',label:'IndiaBank',type:'company',risk:'low',cluster:0},
+    {id:'E2',label:'TradeHub',type:'company',risk:'low',cluster:0},
+    {id:'E3',label:'Central Tax',type:'company',risk:'low',cluster:0},
+  ];
+
+  const linkData = [
+    {source:'A1',target:'A2',value:84},{source:'A2',target:'A3',value:80},
+    {source:'A3',target:'A4',value:78},{source:'A4',target:'A5',value:76},
+    {source:'A5',target:'A6',value:74},{source:'A6',target:'A7',value:72},
+    {source:'A7',target:'A1',value:82},
+    {source:'B1',target:'B2',value:40},{source:'B1',target:'B3',value:35},
+    {source:'B1',target:'B4',value:38},{source:'B2',target:'B3',value:30},
+    {source:'B3',target:'B4',value:28},{source:'B5',target:'B2',value:20},
+    {source:'C1',target:'C2',value:22},{source:'C2',target:'C3',value:18},
+    {source:'C3',target:'C4',value:15},{source:'C4',target:'C1',value:12},
+    {source:'D1',target:'D2',value:10},{source:'D2',target:'D3',value:8},
+    {source:'E1',target:'A1',value:50},{source:'E2',target:'B2',value:30},
+    {source:'E3',target:'A3',value:20},{source:'E1',target:'C1',value:15},
+    {source:'A1',target:'E1',value:45},{source:'B3',target:'E2',value:25},
+  ];
+
+  document.getElementById('nodeCount').textContent=nodeData.length;
+  document.getElementById('edgeCount').textContent=linkData.length;
+
+  const svgEl = d3.select('#graph-svg')
+    .attr('viewBox',`0 0 ${W} ${H}`)
+    .attr('preserveAspectRatio','xMidYMid meet');
+
+  zoomBehavior = d3.zoom().scaleExtent([0.3,4]).on('zoom',e=>{ graphGroup.attr('transform',e.transform); });
+  svgEl.call(zoomBehavior);
+  graphGroup = svgEl.append('g');
+
+  // Cluster backgrounds
+  const clusterColors = ['rgba(79,127,255,0.04)','rgba(255,77,109,0.08)','rgba(124,95,230,0.06)','rgba(0,200,150,0.05)','rgba(245,166,35,0.05)'];
+  
+  const defs = svgEl.append('defs');
+  defs.append('marker').attr('id','arr').attr('viewBox','0 0 10 10').attr('refX',18).attr('refY',5)
+    .attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto-start-reverse')
+    .append('path').attr('d','M2 1L8 5L2 9').attr('fill','none').attr('stroke','#4f7fff').attr('stroke-width',1.5).attr('stroke-linecap','round');
+  defs.append('marker').attr('id','arr-red').attr('viewBox','0 0 10 10').attr('refX',18).attr('refY',5)
+    .attr('markerWidth',6).attr('markerHeight',6).attr('orient','auto-start-reverse')
+    .append('path').attr('d','M2 1L8 5L2 9').attr('fill','none').attr('stroke','#ff4d6d').attr('stroke-width',1.5).attr('stroke-linecap','round');
+
+  const link = graphGroup.append('g').selectAll('line').data(linkData).enter().append('line')
+    .attr('stroke', d=>{
+      const src = nodeData.find(n=>n.id===d.source);
+      return src&&src.risk==='critical'?'rgba(255,77,109,0.5)':'rgba(99,130,255,0.25)';
+    })
+    .attr('stroke-width', d=>Math.max(1,d.value/30))
+    .attr('marker-end', d=>{
+      const src = nodeData.find(n=>n.id===d.source);
+      return src&&src.risk==='critical'?'url(#arr-red)':'url(#arr)';
+    });
+
+  const colorMap = { critical:'#ff4d6d', high:'#f5a623', medium:'#7c5fe6', low:'#00c896' };
+  const shapeMap = { company:'rect', person:'circle' };
+
+  const node = graphGroup.append('g').selectAll('g').data(nodeData).enter().append('g')
+    .attr('class','node-group')
+    .style('cursor','pointer')
+    .call(d3.drag()
+      .on('start', (e,d)=>{ if(!e.active) simulation.alphaTarget(0.3).restart(); d.fx=d.x;d.fy=d.y; })
+      .on('drag', (e,d)=>{ d.fx=e.x;d.fy=e.y; })
+      .on('end', (e,d)=>{ if(!e.active) simulation.alphaTarget(0); d.fx=null;d.fy=null; }))
+    .on('mouseover',(e,d)=>{
+      const tt = document.getElementById('tooltip');
+      document.getElementById('tt-name').textContent=d.label;
+      document.getElementById('tt-body').innerHTML=`
+        <div style="color:var(--text2);margin-top:4px">Type: ${d.type}</div>
+        <div style="color:${colorMap[d.risk]};font-weight:700">Risk: ${d.risk.toUpperCase()}</div>
+        <div style="color:var(--text2)">Cluster: FN-${1000+d.cluster*100}</div>
+      `;
+      tt.style.display='block';
+      tt.style.left=(e.pageX+12)+'px'; tt.style.top=(e.pageY-20)+'px';
+    })
+    .on('mousemove',e=>{ const tt=document.getElementById('tooltip'); tt.style.left=(e.pageX+12)+'px';tt.style.top=(e.pageY-20)+'px'; })
+    .on('mouseout',()=>{ document.getElementById('tooltip').style.display='none'; });
+
+  node.each(function(d) {
+    const g = d3.select(this);
+    const c = colorMap[d.risk]||'#4f7fff';
+    const r = d.risk==='critical'?14:d.risk==='high'?11:9;
+    if(d.type==='person') {
+      g.append('circle').attr('r',r).attr('fill',c).attr('fill-opacity',0.2).attr('stroke',c).attr('stroke-width',1.5);
+    } else {
+      g.append('rect').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',4)
+        .attr('fill',c).attr('fill-opacity',0.15).attr('stroke',c).attr('stroke-width',1.5);
+    }
+    if(d.risk==='critical') {
+      g.append('circle').attr('r',r+5).attr('fill','none').attr('stroke',c).attr('stroke-width',0.5).attr('stroke-opacity',0.4).attr('stroke-dasharray','3,3');
+    }
+    g.append('text')
+      .attr('y',r+12).attr('text-anchor','middle')
+      .attr('font-size','9px').attr('font-family','JetBrains Mono,monospace')
+      .attr('fill',c).text(d.label.length>12?d.label.slice(0,10)+'…':d.label);
+  });
+
+  simulation = d3.forceSimulation(nodeData)
+    .force('link',d3.forceLink(linkData).id(d=>d.id).distance(80))
+    .force('charge',d3.forceManyBody().strength(-200))
+    .force('center',d3.forceCenter(W/2,H/2))
+    .force('collision',d3.forceCollide(30))
+    .force('cluster',alpha=>{
+      nodeData.forEach(d=>{
+        const cx = [W/2,W*0.3,W*0.7,W*0.25,W*0.75][d.cluster]||W/2;
+        const cy = [H/2,H*0.35,H*0.35,H*0.65,H*0.65][d.cluster]||H/2;
+        d.vx -= (d.x-cx)*alpha*0.05;
+        d.vy -= (d.y-cy)*alpha*0.05;
+      });
+    })
+    .on('tick',()=>{
+      link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+          .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+      node.attr('transform',d=>`translate(${d.x},${d.y})`);
+    });
+
+  // Top nodes table
+  const deg = {};
+  linkData.forEach(l=>{ deg[l.source]=(deg[l.source]||0)+1; deg[l.target]=(deg[l.target]||0)+1; });
+  const sorted = Object.entries(deg).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const tbody = document.getElementById('top-nodes-table');
+  if(tbody) {
+    tbody.innerHTML = sorted.map(([id,cnt])=>{
+      const n=nodeData.find(x=>x.id===id)||{label:id,risk:'low'};
+      return `<tr><td style="font-size:11px">${n.label}</td><td style="font-family:'JetBrains Mono',monospace">${cnt}</td><td style="color:${colorMap[n.risk]};font-weight:700">${(cnt/linkData.length*3).toFixed(2)}</td></tr>`;
+    }).join('');
+  }
+}
+
+function regenerateGraph() { initGraph(); }
+function zoomGraph(factor) {
+  if(zoomBehavior) d3.select('#graph-svg').call(zoomBehavior.scaleBy,factor);
+}
+function resetGraph() {
+  if(zoomBehavior) d3.select('#graph-svg').call(zoomBehavior.transform,d3.zoomIdentity);
+}
+
+// ====== CHARTS ======
+let chartsInit = false;
+function initCharts() {
+  if(chartsInit) return; chartsInit=true;
+  const isDark = darkMode;
+  const textColor = isDark ? '#8892b0' : '#4a5568';
+  const gridColor = isDark ? 'rgba(99,130,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const opts = { responsive:true, plugins:{ legend:{display:false} }, scales:{ x:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}}, y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}} } };
+  
+  new Chart(document.getElementById('lineChart'), {
+    type:'line',
+    data:{
+      labels:['Jul','Aug','Sep','Oct','Nov','Dec','Jan'],
+      datasets:[{
+        label:'Detections',data:[28,45,38,62,55,80,94],
+        borderColor:'#4f7fff',backgroundColor:'rgba(79,127,255,0.08)',
+        fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#4f7fff'
+      },{
+        label:'Resolved',data:[12,28,25,40,42,55,61],
+        borderColor:'#00c896',backgroundColor:'transparent',
+        tension:0.4,pointRadius:3,pointBackgroundColor:'#00c896',borderDash:[4,4]
+      }]
+    },
+    options:{...opts,plugins:{legend:{display:true,labels:{color:textColor,font:{size:10}}}}}
+  });
+
+  new Chart(document.getElementById('doughnutChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Circular Trading','Shell Network','GST Fraud','Customs','Money Laundering','Other'],
+      datasets:[{data:[35,25,20,10,7,3],backgroundColor:['#ff4d6d','#7c5fe6','#f5a623','#4f7fff','#00c896','#8892b0'],borderWidth:0,hoverOffset:4}]
+    },
+    options:{responsive:true,cutout:'68%',plugins:{legend:{position:'right',labels:{color:textColor,font:{size:10},padding:10,boxWidth:10}}}}
+  });
+
+  new Chart(document.getElementById('barChart'), {
+    type:'bar',
+    data:{
+      labels:['Tax Authority','GSTN','MCA / Registry','Customs','Banking'],
+      datasets:[
+        {label:'Records Ingested',data:[24831,120450,52100,8420,15200],backgroundColor:'rgba(79,127,255,0.7)',borderRadius:4},
+        {label:'Flags Raised',data:[312,840,205,98,145],backgroundColor:'rgba(255,77,109,0.7)',borderRadius:4}
+      ]
+    },
+    options:{...opts,plugins:{legend:{display:true,labels:{color:textColor,font:{size:10}}}}}
+  });
+}
+
+function initRiskChart() {
+  const isDark = darkMode;
+  const textColor = isDark ? '#8892b0' : '#4a5568';
+  const gridColor = isDark ? 'rgba(99,130,255,0.06)' : 'rgba(0,0,0,0.06)';
+  new Chart(document.getElementById('riskChart'), {
+    type:'bar',
+    data:{
+      labels:['0-20','20-40','40-60','60-75','75-90','90-100'],
+      datasets:[{
+        label:'Entities',
+        data:[8420,4230,1840,520,180,47],
+        backgroundColor:['rgba(0,200,150,0.7)','rgba(0,200,150,0.5)','rgba(245,166,35,0.6)','rgba(245,166,35,0.8)','rgba(255,77,109,0.6)','rgba(255,77,109,0.9)'],
+        borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}},y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}}}
+    }
+  });
+}
+
+// Upload
+function dragOver(e) { e.preventDefault(); document.getElementById('dropzone').classList.add('drag'); }
+function dragLeave(e) { document.getElementById('dropzone').classList.remove('drag'); }
+function dropFile(e) { e.preventDefault(); dragLeave(e); const f=e.dataTransfer.files[0]; if(f) processFile(f); }
+function handleFileSelect(e) { const f=e.target.files[0]; if(f) processFile(f); }
+
+function processFile(file) {
+  document.getElementById('upload-progress').style.display='block';
+  document.getElementById('data-preview').style.display='none';
+  document.getElementById('upload-filename').textContent=file.name;
+  let p=0;
+  const iv=setInterval(()=>{
+    p+=Math.random()*15;
+    if(p>=100) { p=100; clearInterval(iv); showPreview(file); }
+    document.getElementById('progress-fill').style.width=p+'%';
+    document.getElementById('upload-percent').textContent=Math.round(p)+'%';
+    document.getElementById('upload-status').textContent = p<50?'Uploading...':p<80?'Anonymizing PII...':'Building graph edges...';
+  },150);
+}
+
+function showPreview(file) {
+  document.getElementById('upload-status').textContent='✓ Upload complete. PII anonymized.';
+  document.getElementById('data-preview').style.display='block';
+  const table = document.getElementById('preview-table');
+  const headers = ['Entity ID','Anon. Name','Transaction Amt','Date','GST Status','Risk'];
+  const rows = [
+    ['ENT-**28','<span class="anon-text">PER-A4F2</span>','₹12,40,000','2024-12-15','Mismatch','<span class="badge badge-red">96.2</span>'],
+    ['ENT-**91','<span class="anon-text">PER-B7C1</span>','₹8,20,000','2024-12-14','Filed','<span class="badge badge-orange">78.1</span>'],
+    ['ENT-**17','<span class="anon-text">PER-K2D4</span>','₹3,50,000','2024-12-13','Filed','<span class="badge badge-green">42.3</span>'],
+    ['ENT-**63','<span class="anon-text">PER-M9E7</span>','₹22,10,000','2024-12-12','Mismatch','<span class="badge badge-orange">71.4</span>'],
+  ];
+  table.innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+
+function processDataset() {
+  const btn = event.target;
+  btn.textContent='Processing...';
+  btn.disabled=true;
+  setTimeout(()=>{ btn.textContent='✓ Graph Built'; setTimeout(()=>showPage('graph'),800); },2000);
+}
+
+// startup
+document.addEventListener('DOMContentLoaded',()=>{});
+</script>
+</body>
+</html>
